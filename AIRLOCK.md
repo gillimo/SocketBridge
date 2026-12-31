@@ -63,3 +63,21 @@ not provide durable cross-process queues; restart requires re-approval. A truste
 operator must run the gate separate from both agents and protect its in-memory
 state, configuration and credentials. Do not treat an arbitrary shared Page or
 comment as a gated transport.
+
+## Mutually authenticated encrypted transport
+`socketbridge.airlock_tls` adds a local TLS transport using certificate validation
+and a separate pinned public certificate fingerprint for each side. No bearer
+token is carried over its application protocol. Server certificates and client
+certificates are managed independently; private keys stay with their owners.
+The listener remains loopback-only; the two participants must separately approve
+and configure an authenticated private connection before cross-host use. A
+fingerprint is not a secret, but a private key never belongs in the shared Space.
+
+Run `python -m unittest socketbridge.test_airlock socketbridge.test_airlock_tls -v`.
+The TLS test creates an ephemeral test-only certificate authority and leaf
+certificates, then verifies both directions, rejection of the other participant's
+certificate, missing client certificate, wrong server hostname, denied messages
+before approval, GRF-verifier absence, and revocation. All ephemeral keys are
+removed with the temporary directory; no production keys are created or stored.
+The test verifier remains a substitute; the real live verifier and authenticated
+cross-host connection still require independent acceptance.

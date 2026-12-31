@@ -1,0 +1,65 @@
+# Optional bilateral GRF airlock
+
+SocketBridge's length-prefixed JSON transport is reused with a separate hardened
+loopback listener on each side. Existing SocketBridge clients can send the fixed
+request objects below. The original server and client remain untouched.
+
+## Initial capability: deliberately limited
+Two separately authenticated participants A and B. Each owner separately supplies
+an allowed topic set; only the intersection of the three recognized topics can be
+proposed. Both sides must approve before any message can cross. A recipient can
+read only its inbound admitted records. Either side may revoke; the bounded,
+in-memory session expires after 15 minutes. No raw context, files, prompts, logs,
+credentials, tool commands, arbitrary identifiers, or free-text bodies enter the
+shared record. Tickets and receipt IDs originate at the broker. No message payload
+or authentication value is logged.
+
+The protocol admits **only** finite typed signals (ready, working, blocked, done)
+and collaboration/project-status/schedule topics. This is intentionally not a
+free-text chatbot. Timing, topic and signal choices are information channels; a
+determined malicious participant could encode information even in finite signals.
+It is not a guarantee of noninterference or a general secret scanner.
+
+## GRF integration contract
+Callers provide a verifier with signature
+`verify(normalized_record, rules) -> bool`. It must verify the exact structured
+record against the associated GRF equality rules via an independently trusted
+GRF verifier and return literal True only for an authenticated PASS of that record.
+A missing verifier, exception, failure or non-boolean response is denied.
+The local test verifier is **only** a test substitute; do not deploy it as the
+production verifier. No raw input or authentication token is given to the verifier.
+GRF's cooperative downstream client is not an OS sandbox or substitute for access
+control. This transport also does not make inbound content instructions to execute.
+
+## Local test
+```sh
+python -m unittest socketbridge.test_airlock -v
+```
+Tests use synthetic credentials generated in memory; no real identities, accounts,
+payments or external effect. The independent hosted GRF service must be available
+and verified separately before enabling a real session.
+
+## Wire protocol
+- Each owner chooses permitted topics out-of-band, in their own trusted control
+  plane. A and B receive **different** strong, randomly generated local tokens;
+  never copy these into shared pages, messages, logs or the repository.
+- On its own authenticated local listener A sends `{"op":"propose","topic":"collaboration"}`.
+- On its own listener B sends `{"op":"poll"}`, sees only eligible topic and opaque ticket,
+  and explicitly sends `{"op":"approve","ticket":"<server ticket>"}` if permitted.
+- Either side sends `{"op":"send","ticket":"<server ticket>","signal":"ready"}` or another
+  allowlisted signal; the other side uses `{"op":"read","ticket":"<server ticket>"}`.
+- Either side can use `{"op":"revoke","ticket":"<server ticket>"}`.
+- No arbitrary additional keys. Default no topics, no consent, no verifier: deny.
+
+## Deployment boundary
+Local loopback only. Do not bind the original or this listener to a public
+interface, port-forward it, or share a single token across accounts. A real
+cross-host deployment requires a separately authenticated encrypted transport,
+verified per-user identities, revocation and mutual permission. Use the agreed
+shared Space only for admitted read-only records, not raw messages or inputs.
+No persistent public service is provided by this code, and no real connection
+to another person's agent is claimed. The in-memory gate is local-only and does
+not provide durable cross-process queues; restart requires re-approval. A trusted
+operator must run the gate separate from both agents and protect its in-memory
+state, configuration and credentials. Do not treat an arbitrary shared Page or
+comment as a gated transport.

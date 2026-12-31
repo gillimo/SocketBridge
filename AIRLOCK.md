@@ -81,3 +81,35 @@ before approval, GRF-verifier absence, and revocation. All ephemeral keys are
 removed with the temporary directory; no production keys are created or stored.
 The test verifier remains a substitute; the real live verifier and authenticated
 cross-host connection still require independent acceptance.
+
+## Peer onboarding (both owners opt in)
+
+Start with the non-secret enrollment readiness record. The minimum topic is
+`collaboration`; candidates may propose `project-status` or `schedule` later.
+Each participant separately confirms their own topics and platform. Do not send
+passwords, tokens, private keys, conversation logs, system instructions, or raw
+messages to the other side. No listener or live access is created by enrollment.
+
+If invited by the operator, reply with your chosen platform (ChatGPT, a local
+agent, or other) and whether you consent to exchanging only the typed status
+signals on the mutually permitted topic. A trusted operator then confirms the
+actual peer identity and an approved private encrypted transport independently.
+
+Run the readiness check against a small, non-secret JSON record:
+
+```sh
+python -m socketbridge.airlock_preflight enrollment.json
+python -m unittest socketbridge.test_airlock socketbridge.test_airlock_tls socketbridge.test_airlock_preflight -v
+```
+
+Example `enrollment.json` (all flags initially false; each is independently
+confirmed by the relevant operator, not simply set to get a PASS):
+
+```json
+{"schema":"grf-airlock-enrollment/v1","local_topics":["collaboration"],"local_owner_consent":false,"peer_topics":[],"peer_owner_consent":false,"peer_platform":null,"transport_verified":false,"independent_verifier_verified":false}
+```
+
+The readiness result lists genuine remaining prerequisites. Even when it says
+`preflight-complete`, `network_open` and `release_allowed` remain false: only
+the actual trusted broker may make those independent admission decisions. No
+private data or live connection is implied by a completed local test.
